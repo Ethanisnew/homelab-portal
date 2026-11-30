@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Homelab - {% block title %}Home{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-page="{% block page_id %}dashboard{% endblock %}">
+  <nav class="rail">
+    <div class="brand">Homelab<small>100.112.254.21</small></div>
+    
+    <!-- Using Flask's request.path to highlight the active page -->
+    <a class="nav {% if request.path == '/' %}active{% endif %}" href="/">Today</a>
+    <a class="nav {% if request.path == '/tasks' %}active{% endif %}" href="/tasks">Tasks</a>
+    <a class="nav {% if request.path == '/notes' %}active{% endif %}" href="/notes">Notes</a>
+    <a class="nav {% if request.path == '/news' %}active{% endif %}" href="/news">News</a>
+    <a class="nav {% if request.path == '/quotes' %}active{% endif %}" href="/quotes">Quotes</a>
+    <a class="nav {% if request.path == '/health' %}active{% endif %}" href="/health">Health</a>
+    
+    <a class="nav" href="http://100.112.254.21:8081" target="_blank" rel="noopener">Files</a>
+    <a class="nav" href="#" onclick="logout()" style="margin-top: auto; color: var(--bad);">Logout</a>
+  </nav>
+
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Load the shared JavaScript -->
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

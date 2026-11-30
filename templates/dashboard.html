@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Today{% endblock %}
+{% block page_id %}dashboard{% endblock %}
+
+{% block content %}
+  <h1 id="greeting">Hello</h1>
+  <p class="sub" id="date"></p>
+  <div class="weather">
+    <span class="temp num" id="weather-temp">--</span>
+    <span id="weather-desc">Loading weather</span>
+    <span class="sub" id="weather-extra"></span>
+  </div>
+  <h2>Server load</h2>
+  <div class="meters">
+    <div class="meter"><div class="row"><span>CPU</span><span class="num" id="cpu-stat">--%</span></div><div class="track"><div class="fill" id="cpu-bar"></div></div></div>
+    <div class="meter"><div class="row"><span>Memory</span><span class="num" id="ram-stat">--%</span></div><div class="track"><div class="fill" id="ram-bar"></div></div></div>
+  </div>
+  <h2>Up next</h2>
+  <ul class="items" id="quick-todos"></ul>
+{% endblock %}

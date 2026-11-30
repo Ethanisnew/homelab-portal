@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Tasks{% endblock %}
+{% block page_id %}todos{% endblock %}
+
+{% block content %}
+  <h1>Tasks</h1>
+  <form class="form" id="add-form">
+    <input class="field wide" type="text" id="new-task" placeholder="What needs doing?" autocomplete="off">
+    <input class="field" type="datetime-local" id="new-due-date">
+    <button class="btn" type="submit">Add task</button>
+  </form>
+  <h2>All tasks</h2>
+  <ul class="items" id="todo-list"></ul>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Notes{% endblock %}
+{% block page_id %}notes{% endblock %}
+
+{% block content %}
+  <h1>Notes</h1>
+  <p class="sub">Saved as Markdown files on the server.</p>
+  <form class="form stack" id="note-form">
+    <input class="field" type="text" id="note-title" placeholder="Title" autocomplete="off">
+    <textarea class="field" id="note-content" placeholder="Write your note" rows="6"></textarea>
+    <button class="btn" type="submit">Save note</button>
+  </form>
+  <h2>Saved notes</h2>
+  <ul class="items" id="notes-list"></ul>
+{% endblock %}

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Homelab</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        body { display: flex; justify-content: center; align-items: center; height: 100vh; background: var(--bg); }
+        .login-card { background: var(--panel); padding: 40px; border-radius: 8px; border: 1px solid var(--line); width: 100%; max-width: 400px; text-align: center; }
+        .login-card h1 { font: 500 36px var(--serif); color: var(--gold); margin-bottom: 20px; }
+        .login-card input { width: 100%; padding: 12px; margin-bottom: 15px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; color: var(--text); font: 16px var(--sans); }
+        .login-card input:focus { outline: none; border-color: var(--gold); }
+        .login-card button { width: 100%; padding: 12px; background: var(--gold); color: #1a1405; border: none; border-radius: 6px; font: bold 16px var(--sans); cursor: pointer; }
+        .login-card button:hover { filter: brightness(1.1); }
+        .error { color: var(--bad); font-size: 14px; margin-bottom: 15px; display: none; }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <h1>Homelab</h1>
+        <p class="error" id="error-msg">Invalid username or password</p>
+        <form id="login-form">
+            <input type="text" id="username" placeholder="Username" autocomplete="username" required>
+            <input type="password" id="password" placeholder="Password" autocomplete="current-password" required>
+            <button type="submit">Login</button>
+        </form>
+    </div>
+
+    <script src="/static/login.js" defer></script>
+</body>
+</html>

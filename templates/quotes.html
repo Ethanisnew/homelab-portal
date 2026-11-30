@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Quotes{% endblock %}
+{% block page_id %}quotes{% endblock %}
+
+{% block content %}
+  <h1>Quotes</h1>
+  <div class="quote">
+    <blockquote id="quote-text">Loading</blockquote>
+    <p class="sub" id="quote-author"></p>
+    <button class="btn" id="new-quote" type="button">Next quote</button>
+  </div>
+{% endblock %}
