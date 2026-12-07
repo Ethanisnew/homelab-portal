@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block header_title %}Today{% endblock %}
+{% block page_id %}dashboard{% endblock %}
+
+{% block content %}
+<div class="view active" id="dashboard-view">
+  <!-- Page Header -->
+  <header class="page-header">
+    <h1 class="page-header__title" id="greeting">Good morning</h1>
+    <p class="page-header__subtitle" id="date"></p>
+  </header>
+
+  <!-- Weather Card -->
+  <section class="weather-card" aria-label="Current weather">
+    <div class="weather-card__main">
+      <span class="weather-card__temp" id="weather-temp">--°</span>
+      <div class="weather-card__details">
+        <div class="weather-card__description" id="weather-desc">Loading weather…</div>
+        <div class="weather-card__meta" id="weather-extra"></div>
+      </div>
+    </div>
+    <div class="weather-card__location" id="weather-location"></div>
+  </section>
+
+  <!-- System Stats -->
+  <section aria-labelledby="stats-heading">
+    <header class="section-header">
+      <h2 class="section-header__title" id="stats-heading">System Resources</h2>
+    </header>
+    <div class="stats-grid" role="list" aria-label="System metrics">
+      <article class="stat-card" role="listitem">
+        <header class="stat-card__header">
+          <span class="stat-card__label">CPU Usage</span>
+          <span class="stat-card__icon stat-card__icon--cpu" aria-hidden="true">⚡</span>
+        </header>
+        <div class="stat-card__value" id="cpu-stat">--%</div>
+        <div class="stat-card__progress" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="CPU usage">
+          <div class="stat-card__progress-bar stat-card__progress-bar--cpu" id="cpu-bar" style="width: 0%"></div>
+        </div>
+        <div class="stat-card__meta">
+          <span>Real-time</span>
+        </div>
+      </article>
+
+      <article class="stat-card" role="listitem">
+        <header class="stat-card__header">
+          <span class="stat-card__label">Memory Usage</span>
+          <span class="stat-card__icon stat-card__icon--ram" aria-hidden="true">💾</span>
+        </header>
+        <div class="stat-card__value" id="ram-stat">--%</div>
+        <div class="stat-card__progress" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Memory usage">
+          <div class="stat-card__progress-bar stat-card__progress-bar--ram" id="ram-bar" style="width: 0%"></div>
+        </div>
+        <div class="stat-card__meta">
+          <span>Real-time</span>
+        </div>
+      </article>
+
+      <article class="stat-card" role="listitem">
+        <header class="stat-card__header">
+          <span class="stat-card__label">Disk Usage</span>
+          <span class="stat-card__icon stat-card__icon--disk" aria-hidden="true">💿</span>
+        </header>
+        <div class="stat-card__value" id="disk-stat">--%</div>
+        <div class="stat-card__progress" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Disk usage">
+          <div class="stat-card__progress-bar stat-card__progress-bar--disk" id="disk-bar" style="width: 0%"></div>
+        </div>
+        <div class="stat-card__meta">
+          <span id="disk-meta">Loading…</span>
+        </div>
+      </article>
+
+      <article class="stat-card" role="listitem">
+        <header class="stat-card__header">
+          <span class="stat-card__label">Network I/O</span>
+          <span class="stat-card__icon stat-card__icon--network" aria-hidden="true">🌐</span>
+        </header>
+        <div class="stat-card__value" id="net-stat">--</div>
+        <div class="stat-card__meta">
+          <span id="net-recv">-- MB ↓</span>
+          <span id="net-sent">-- MB ↑</span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Quick Tasks -->
+  <section aria-labelledby="quick-tasks-heading">
+    <header class="section-header">
+      <h2 class="section-header__title" id="quick-tasks-heading">Up Next</h2>
+      <a href="/tasks" class="section-header__action btn btn--ghost btn--sm">View All →</a>
+    </header>
+    <ul class="list" id="quick-todos" role="list" aria-label="Pending tasks"></ul>
+  </section>
+</div>
+{% endblock %}

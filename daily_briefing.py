@@ -1,3 +1,8 @@
+#!/usr/bin/env python3
+"""
+Daily Briefing Generator - Creates beautiful, engaging email briefings.
+Optimized for readability across email clients with modern design.
+"""
 import datetime
 import os
 import smtplib
@@ -9,170 +14,534 @@ import psycopg2
 import requests
 from dotenv import load_dotenv
 
-from gleaner import get_headlines
+from app.services.news import news_service, NewsData
+from app.services.weather import weather_service, WeatherData
+from app.models import get_db_connection
 
 load_dotenv()
 
+# Configuration
 SENDER_EMAIL = os.environ["BRIEFING_SENDER"]
 SENDER_PASSWORD = os.environ["BRIEFING_APP_PASSWORD"]
 RECEIVER_EMAIL = os.environ["BRIEFING_RECEIVER"]
-DB = dict(host=os.environ.get("DB_HOST", "localhost"), database=os.environ.get("DB_NAME", "homelab_app"),
-          user=os.environ.get("DB_USER", "postgres"), password=os.environ["DB_PASS"], connect_timeout=5)
+
+DB_CONFIG = dict(
+    host=os.environ.get("DB_HOST", "localhost"),
+    database=os.environ.get("DB_NAME", "homelab_app"),
+    user=os.environ.get("DB_USER", "postgres"),
+    password=os.environ["DB_PASS"],
+    connect_timeout=5,
+)
+
 WEATHER_API_KEY = os.environ["WEATHER_API_KEY"]
 CITY = os.environ.get("BRIEFING_CITY", "replace-with-city")
 
-JAMAICA = datetime.timezone(datetime.timedelta(hours=-5))  # no DST
-BG, LINE, TEXT, DIM = "#0d1a1b", "#264348", "#e9e4d4", "#8da29d"
-GOLD, BAD, OK = "#e6b53c", "#ff6b5c", "#62cf84"
-SERIF = "Georgia, 'Times New Roman', serif"
-SANS = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
-NEWS_SECTIONS = [("crime", "Crime", BAD), ("finance", "Finance", GOLD), ("politics", "Politics", OK)]
+# Jamaica timezone (UTC-5, no DST)
+JAMAICA = datetime.timezone(datetime.timedelta(hours=-5))
+
+# Design System Colors
+COLORS = {
+    "bg": "#0d1a1b",
+    "panel": "#13262a",
+    "line": "#264348",
+    "text": "#e9e4d4",
+    "dim": "#8da29d",
+    "gold": "#e6b53c",
+    "bad": "#ff6b5c",
+    "ok": "#62cf84",
+    "accent": "#4fc3f7",
+}
+
+# Typography
+FONTS = {
+    "serif": "Georgia, 'Times New Roman', serif",
+    "sans": "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif",
+    "mono": "ui-monospace, 'SF Mono', Menlo, Consolas, monospace",
+}
+
+# News sections with colors
+NEWS_SECTIONS = [
+    ("crime", "🔴 Crime & Safety", COLORS["bad"]),
+    ("finance", "💰 Finance & Business", COLORS["gold"]),
+    ("politics", "🏛️ Politics & Government", COLORS["ok"]),
+    ("general", "📰 Other Headlines", COLORS["dim"]),
+]
 
 
-# ---------- Data ----------
-def get_weather():
+def get_weather() -> WeatherData | None:
+    """Fetch current weather using the weather service."""
+    # Temporarily override the service config
+    original_key = weather_service.api_key
+    original_city = weather_service.city
+    weather_service.api_key = WEATHER_API_KEY
+    weather_service.city = CITY
     try:
-        res = requests.get("https://api.openweathermap.org/data/2.5/weather",
-                           params={"q": CITY, "appid": WEATHER_API_KEY, "units": "metric"}, timeout=10).json()
-        if res.get("cod") == 200:
-            return {"temp": round(res["main"]["temp"]), "desc": res["weather"][0]["description"].title(),
-                    "humidity": res["main"]["humidity"]}
-    except (requests.RequestException, KeyError, ValueError) as e:
-        print(f"Weather error: {e}")
-    return None
+        return weather_service.get_weather()
+    finally:
+        weather_service.api_key = original_key
+        weather_service.city = original_city
 
 
-def get_tasks():
-    """Returns (overdue, upcoming, undated) or None if the database is unreachable.
-    overdue/upcoming are lists of (task, due) with due in Jamaica time."""
+def get_tasks() -> tuple | None:
+    """Get tasks from database categorized by due date."""
     try:
-        with psycopg2.connect(**DB) as conn, conn.cursor() as cur:
-            cur.execute("SELECT task, due_date FROM todos WHERE completed = FALSE ORDER BY due_date ASC NULLS LAST, id")
+        with psycopg2.connect(**DB_CONFIG) as conn, conn.cursor() as cur:
+            cur.execute(
+                "SELECT task, due_date FROM todos WHERE completed = FALSE ORDER BY due_date ASC NULLS LAST, id"
+            )
             rows = cur.fetchall()
     except psycopg2.Error as e:
         print(f"Database error: {e}")
         return None
+
     now = datetime.datetime.now(datetime.timezone.utc)
     overdue, upcoming, undated = [], [], []
+
     for task, due in rows:
         if due is None:
             undated.append(task)
             continue
         if due.tzinfo is None:
             due = due.replace(tzinfo=datetime.timezone.utc)
-        (overdue if due < now else upcoming).append((task, due.astimezone(JAMAICA)))
+        due_jamaica = due.astimezone(JAMAICA)
+        if due < now:
+            overdue.append((task, due_jamaica))
+        else:
+            upcoming.append((task, due_jamaica))
+
     return overdue, upcoming, undated
 
 
-def get_news():
-    try:
-        return get_headlines()
-    except Exception as e:
-        print(f"News error: {e}")
-        return {}
+def get_news() -> NewsData:
+    """Get categorized news headlines."""
+    return news_service.get_headlines()
 
 
-# ---------- HTML ----------
-def label(text, color=None):
-    dot = f'<span style="color:{color};">&#9679;</span>&nbsp;' if color else ""
-    return f'<p style="margin:36px 0 12px;font:600 14px {SANS};color:{DIM};">{dot}{escape(text)}</p>'
+# ============================================================
+# HTML EMAIL TEMPLATE - Modern, responsive, email-client friendly
+# ============================================================
+
+HTML_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="x-apple-disable-message-reformatting">
+  <title>Daily Briefing - {date_str}</title>
+  <!--[if mso]>
+  <noscript>
+    <xml>
+      <o:OfficeDocumentSettings>
+        <o:PixelsPerInch>96</o:PixelsPerInch>
+      </o:OfficeDocumentSettings>
+    </xml>
+  </noscript>
+  <![endif]-->
+</head>
+<body style="margin:0;padding:0;background:{bg};font-family:{sans};" bgcolor="{bg}">
+  <!-- Preheader text for email clients -->
+  <div style="display:none;max-height:0;overflow:hidden;font-size:1px;line-height:1px;color:{bg};">
+    Your daily briefing for {date_str} — Weather, tasks, and Jamaica news.
+  </div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{bg};" bgcolor="{bg}">
+    <tr>
+      <td align="center" style="padding:40px 20px;">
+        <!-- Main container -->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
+          
+          <!-- Header -->
+          <tr>
+            <td style="padding:0 0 32px 0;border-bottom:1px solid {line};">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="padding-left:16px;border-left:4px solid {gold};">
+                    <div style="font:600 32px/1.2 {serif};color:{text};margin-bottom:8px;letter-spacing:-0.5px;">
+                      Good morning{name_suffix}
+                    </div>
+                    <div style="font:15px/1.5 {sans};color:{dim};">
+                      {date_str}
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Weather Card -->
+          <tr>
+            <td style="padding:24px 0;">
+              {weather_html}
+            </td>
+          </tr>
+
+          <!-- Tasks Section -->
+          <tr>
+            <td style="padding:24px 0;">
+              {tasks_html}
+            </td>
+          </tr>
+
+          <!-- News Sections -->
+          <tr>
+            <td style="padding:24px 0;">
+              {news_html}
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding-top:40px;border-top:1px solid {line};">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="font:12px/1.5 {sans};color:{dim};text-align:center;">
+                    Sent from the homelab MacBook &bull; {now_iso}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+"""
 
 
-def row(inner, color=TEXT):
-    return (f'<tr><td style="padding:13px 0;border-bottom:1px solid {LINE};font:16px/1.5 {SANS};'
-            f'color:{color};">{inner}</td></tr>')
-
-
-def section(title, rows, color=None):
-    return (f'<tr><td>{label(title, color)}<table role="presentation" width="100%" cellpadding="0" '
-            f'cellspacing="0" style="border-top:1px solid {LINE};">{"".join(rows)}</table></td></tr>')
-
-
-def when(due):
-    return f'<span style="font-size:13px;color:{DIM};"> {due.strftime("%a %I:%M %p").replace(" 0", " ")}</span>'
-
-
-def build_html(now, weather, tasks, news):
-    date_str = f"{now.strftime('%A, %B')} {now.day}, {now.year}"
+def build_weather_html(weather: WeatherData | None) -> str:
+    """Build weather section HTML."""
     if weather:
-        wx = (f'<span style="font:500 40px {SERIF};color:{TEXT};">{weather["temp"]}°C</span>'
-              f'<span style="font:16px {SANS};color:{TEXT};padding-left:14px;">{escape(weather["desc"])}</span>'
-              f'<span style="font:14px {SANS};color:{DIM};padding-left:10px;">{weather["humidity"]}% humidity</span>')
+        return f"""
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{COLORS['panel']};border:1px solid {COLORS['line']};border-radius:12px;">
+          <tr>
+            <td style="padding:24px;">
+              <div style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;">
+                <span style="font:600 56px/1 {FONTS['serif']};color:{COLORS['text']};">{weather.temp}°C</span>
+                <div>
+                  <div style="font:18px/1.3 {FONTS['sans']};color:{COLORS['text']};">{escape(weather.description)}</div>
+                  <div style="font:14px/1.5 {FONTS['sans']};color:{COLORS['dim']};margin-top:4px;">
+                    Feels like {weather.feels_like}°C &bull; {weather.humidity}% humidity &bull; {weather.wind_speed} m/s wind
+                  </div>
+                </div>
+              </div>
+              <div style="font:13px/1.5 {FONTS['sans']};color:{COLORS['dim']};margin-top:16px;padding-top:16px;border-top:1px solid {COLORS['line']};">
+                {escape(weather.city)}
+              </div>
+            </td>
+          </tr>
+        </table>
+        """
     else:
-        wx = f'<span style="font:16px {SANS};color:{DIM};">Weather unavailable right now.</span>'
+        return f"""
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{COLORS['panel']};border:1px solid {COLORS['line']};border-radius:12px;">
+          <tr>
+            <td style="padding:24px;text-align:center;">
+              <span style="font:16px/1.5 {FONTS['sans']};color:{COLORS['dim']};">Weather data unavailable at this time</span>
+            </td>
+          </tr>
+        </table>
+        """
 
-    parts = [f'<tr><td>{label("Weather")}{wx}</td></tr>']
+
+def format_time(due: datetime.datetime) -> str:
+    """Format datetime for display in Jamaica time."""
+    return due.strftime("%a %I:%M %p").replace(" 0", " ")
+
+
+def build_tasks_html(tasks: tuple | None) -> str:
+    """Build tasks section HTML."""
     if tasks is None:
-        parts.append(section("Tasks", [row("Could not reach the task database.", DIM)]))
+        return f"""
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{COLORS['panel']};border:1px solid {COLORS['line']};border-radius:12px;">
+          <tr>
+            <td style="padding:24px;">
+              <div style="font:600 14px/1.5 {FONTS['sans']};color:{COLORS['dim']};text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px;">Tasks</div>
+              <div style="font:15px/1.6 {FONTS['sans']};color:{COLORS['dim']};">Could not connect to the task database.</div>
+            </td>
+          </tr>
+        </table>
+        """
+
+    overdue, upcoming, undated = tasks
+    sections_html = []
+
+    if overdue:
+        items_html = "".join(
+            f'<tr><td style="padding:12px 16px;border-bottom:1px solid {COLORS["line"]};">'
+            f'<div style="font:15px/1.5 {FONTS["sans"]};color:{COLORS["bad"]};">{escape(t)}</div>'
+            f'<div style="font:13px/1.5 {FONTS["sans"]};color:{COLORS["dim"]};margin-top:2px;">Was due {format_time(d)}</div>'
+            f'</td></tr>'
+            for t, d in overdue
+        )
+        sections_html.append(f"""
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{COLORS['panel']};border:1px solid {COLORS['bad']};border-radius:12px;margin-bottom:16px;">
+          <tr>
+            <td style="padding:16px;border-bottom:1px solid {COLORS['bad']};">
+              <div style="font:600 14px/1.5 {FONTS['sans']};color:{COLORS['bad']};text-transform:uppercase;letter-spacing:0.5px;">⚠ Overdue ({len(overdue)})</div>
+            </td>
+          </tr>
+          {items_html}
+        </table>
+        """)
+
+    if upcoming:
+        items_html = "".join(
+            f'<tr><td style="padding:12px 16px;border-bottom:1px solid {COLORS["line"]};">'
+            f'<div style="font:15px/1.5 {FONTS["sans"]};color:{COLORS["text"]};">{escape(t)}</div>'
+            f'<div style="font:13px/1.5 {FONTS["sans"]};color:{COLORS["dim"]};margin-top:2px;">Due {format_time(d)}</div>'
+            f'</td></tr>'
+            for t, d in upcoming
+        )
+        # Remove last border
+        items_html = items_html.replace(
+            f'border-bottom:1px solid {COLORS["line"]};">',
+            '">',
+            1
+        ) if len(upcoming) == 1 else items_html.rsplit(f'border-bottom:1px solid {COLORS["line"]};">', 1)[0] + '">'
+        sections_html.append(f"""
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{COLORS['panel']};border:1px solid {COLORS['line']};border-radius:12px;margin-bottom:16px;">
+          <tr>
+            <td style="padding:16px;border-bottom:1px solid {COLORS['line']};">
+              <div style="font:600 14px/1.5 {FONTS['sans']};color:{COLORS['dim']};text-transform:uppercase;letter-spacing:0.5px;">📋 Upcoming ({len(upcoming)})</div>
+            </td>
+          </tr>
+          {items_html}
+        </table>
+        """)
+
+    if undated:
+        items_html = "".join(
+            f'<tr><td style="padding:12px 16px;border-bottom:1px solid {COLORS["line"]};">'
+            f'<div style="font:15px/1.5 {FONTS["sans"]};color:{COLORS["text"]};">{escape(t)}</div>'
+            f'</td></tr>'
+            for t in undated
+        )
+        sections_html.append(f"""
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{COLORS['panel']};border:1px solid {COLORS['line']};border-radius:12px;margin-bottom:16px;">
+          <tr>
+            <td style="padding:16px;border-bottom:1px solid {COLORS['line']};">
+              <div style="font:600 14px/1.5 {FONTS['sans']};color:{COLORS['dim']};text-transform:uppercase;letter-spacing:0.5px;">📌 No Due Date ({len(undated)})</div>
+            </td>
+          </tr>
+          {items_html}
+        </table>
+        """)
+
+    if not (overdue or upcoming or undated):
+        return f"""
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{COLORS['panel']};border:1px solid {COLORS['line']};border-radius:12px;">
+          <tr>
+            <td style="padding:24px;text-align:center;">
+              <div style="font:600 14px/1.5 {FONTS['sans']};color:{COLORS['dim']};text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Tasks</div>
+              <div style="font:15px/1.6 {FONTS['sans']};color:{COLORS['ok']};">✓ All caught up! Nothing pending.</div>
+            </td>
+          </tr>
+        </table>
+        """
+
+    return "\n".join(sections_html)
+
+
+def build_news_html(news: NewsData) -> str:
+    """Build news sections HTML."""
+    sections_html = []
+
+    for key, name, color in NEWS_SECTIONS:
+        items = getattr(news, key, [])
+        if not items:
+            continue
+
+        items_html = "".join(
+            f'<tr><td style="padding:14px 16px;border-bottom:1px solid {COLORS["line"]};">'
+            f'<a href="{escape(a.link)}" style="color:{COLORS["text"]};text-decoration:none;font:15px/1.5 {FONTS["sans"]};display:block;" target="_blank">{escape(a.title)}</a>'
+            + (f'<div style="font:13px/1.5 {FONTS["sans"]};color:{COLORS["dim"]};margin-top:4px;">{escape(a.summary)}</div>' if a.summary else '')
+            + f'</td></tr>'
+            for a in items[:3]
+        )
+        # Remove last border
+        items_html = items_html.rsplit(f'border-bottom:1px solid {COLORS["line"]};">', 1)[0] + '">'
+
+        sections_html.append(f"""
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{COLORS['panel']};border:1px solid {COLORS['line']};border-radius:12px;margin-bottom:16px;">
+          <tr>
+            <td style="padding:16px;border-bottom:1px solid {color};">
+              <div style="font:600 14px/1.5 {FONTS['sans']};color:{color};text-transform:uppercase;letter-spacing:0.5px;">{name}</div>
+            </td>
+          </tr>
+          {items_html}
+        </table>
+        """)
+
+    if not sections_html:
+        return f"""
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{COLORS['panel']};border:1px solid {COLORS['line']};border-radius:12px;">
+          <tr>
+            <td style="padding:24px;text-align:center;">
+              <div style="font:600 14px/1.5 {FONTS['sans']};color:{COLORS['dim']};text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">News</div>
+              <div style="font:15px/1.6 {FONTS['sans']};color:{COLORS['dim']};">No headlines available at this time.</div>
+            </td>
+          </tr>
+        </table>
+        """
+
+    return "\n".join(sections_html)
+
+
+def build_html_email(now: datetime.datetime, weather: WeatherData | None, tasks: tuple | None, news: NewsData) -> str:
+    """Build complete HTML email."""
+    date_str = f"{now.strftime('%A, %B')} {now.day}, {now.year}"
+    now_iso = now.isoformat()
+
+    weather_html = build_weather_html(weather)
+    tasks_html = build_tasks_html(tasks)
+    news_html = build_news_html(news)
+
+    return HTML_TEMPLATE.format(
+        bg=COLORS["bg"],
+        panel=COLORS["panel"],
+        line=COLORS["line"],
+        text=COLORS["text"],
+        dim=COLORS["dim"],
+        gold=COLORS["gold"],
+        bad=COLORS["bad"],
+        ok=COLORS["ok"],
+        accent=COLORS["accent"],
+        sans=FONTS["sans"],
+        serif=FONTS["serif"],
+        mono=FONTS["mono"],
+        date_str=date_str,
+        now_iso=now_iso,
+        name_suffix=", Ethan",
+        weather_html=weather_html,
+        tasks_html=tasks_html,
+        news_html=news_html,
+    )
+
+
+# ============================================================
+# PLAIN TEXT EMAIL TEMPLATE
+# ============================================================
+
+def build_text_email(now: datetime.datetime, weather: WeatherData | None, tasks: tuple | None, news: NewsData) -> str:
+    """Build plain text email version."""
+    lines = []
+    date_str = f"{now.strftime('%A, %B')} {now.day}, {now.year}"
+
+    lines.append(f"Good morning, Ethan")
+    lines.append(date_str)
+    lines.append("=" * 50)
+
+    # Weather
+    lines.append("\n🌤  WEATHER")
+    lines.append("-" * 20)
+    if weather:
+        lines.append(f"  {weather.temp}°C — {weather.description}")
+        lines.append(f"  Feels like {weather.feels_like}°C  |  {weather.humidity}% humidity  |  {weather.wind_speed} m/s wind")
+        lines.append(f"  {weather.city}")
+    else:
+        lines.append("  Weather data unavailable")
+
+    # Tasks
+    lines.append("\n📋  TASKS")
+    lines.append("-" * 20)
+    if tasks is None:
+        lines.append("  Could not connect to the task database.")
     else:
         overdue, upcoming, undated = tasks
+
         if overdue:
-            parts.append(section("Overdue", [row(escape(t) + when(d), BAD) for t, d in overdue], BAD))
+            lines.append(f"\n  ⚠ OVERDUE ({len(overdue)})")
+            for t, d in overdue:
+                lines.append(f"  • {t}")
+                lines.append(f"    Was due {format_time(d)}")
+
         if upcoming:
-            parts.append(section("Upcoming", [row(escape(t) + when(d)) for t, d in upcoming]))
+            lines.append(f"\n  📅 UPCOMING ({len(upcoming)})")
+            for t, d in upcoming:
+                lines.append(f"  • {t}")
+                lines.append(f"    Due {format_time(d)}")
+
         if undated:
-            parts.append(section("No date", [row(escape(t)) for t in undated]))
+            lines.append(f"\n  📌 NO DUE DATE ({len(undated)})")
+            for t in undated:
+                lines.append(f"  • {t}")
+
         if not (overdue or upcoming or undated):
-            parts.append(section("Tasks", [row("Nothing pending.", DIM)]))
-    for key, name, color in NEWS_SECTIONS:
-        items = news.get(key) or []
-        if items:
-            parts.append(section(name, [row(f'<a href="{escape(a["link"])}" style="color:{TEXT};text-decoration:none;">'
-                                            f'{escape(a["title"])}</a>') for a in items[:3]], color))
+            lines.append("  ✓ All caught up! Nothing pending.")
 
-    return f"""<!DOCTYPE html>
-<html lang="en"><body style="margin:0;padding:0;background:{BG};" bgcolor="{BG}">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="{BG}" style="background:{BG};">
-<tr><td align="center" style="padding:40px 20px;">
-  <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;">
-    <tr><td style="border-left:2px solid {GOLD};padding-left:18px;">
-      <div style="font:500 36px/1.1 {SERIF};color:{TEXT};">Good morning, Ethan</div>
-      <div style="font:16px {SANS};color:{DIM};padding-top:10px;">{date_str}</div>
-    </td></tr>
-    {"".join(parts)}
-    <tr><td style="padding-top:40px;font:12px {SANS};color:{DIM};">Sent from the homelab MacBook.</td></tr>
-  </table>
-</td></tr></table>
-</body></html>"""
-
-
-def build_text(now, weather, tasks, news):
-    out = [f"Good morning, Ethan. {now.strftime('%A, %B')} {now.day}, {now.year}", ""]
-    out.append(f"Weather: {weather['temp']}°C, {weather['desc']}, {weather['humidity']}% humidity"
-               if weather else "Weather: unavailable")
-    if tasks is None:
-        out += ["", "Tasks: could not reach the database."]
-    else:
-        for title, items, fmt in [("Overdue", tasks[0], "{} (was due {})"), ("Upcoming", tasks[1], "{} (due {})")]:
-            if items:
-                out += ["", f"{title}:"] + ["- " + fmt.format(t, d.strftime("%a %I:%M %p")) for t, d in items]
-        if tasks[2]:
-            out += ["", "No date:"] + [f"- {t}" for t in tasks[2]]
+    # News
+    lines.append("\n📰  NEWS")
+    lines.append("-" * 20)
     for key, name, _ in NEWS_SECTIONS:
-        if news.get(key):
-            out += ["", f"{name}:"] + [f"- {a['title']}" for a in news[key][:3]]
-    return "\n".join(out)
+        items = getattr(news, key, [])
+        if items:
+            lines.append(f"\n  {name.upper()}")
+            for a in items[:3]:
+                lines.append(f"  • {a.title}")
+                if a.summary:
+                    lines.append(f"    {a.summary[:100]}...")
+
+    lines.append("\n" + "=" * 50)
+    lines.append(f"Sent from the homelab MacBook • {now.isoformat()}")
+
+    return "\n".join(lines)
 
 
-def send_email():
+# ============================================================
+# EMAIL SENDING
+# ============================================================
+
+def send_email() -> bool:
+    """Send the daily briefing email."""
     now = datetime.datetime.now(JAMAICA)
-    weather, tasks, news = get_weather(), get_tasks(), get_news()
+    weather = get_weather()
+    tasks = get_tasks()
+    news = get_news()
+
+    html_body = build_html_email(now, weather, tasks, news)
+    text_body = build_text_email(now, weather, tasks, news)
 
     msg = MIMEMultipart("alternative")
-    msg["Subject"] = f"Daily briefing: {now.strftime('%A, %B')} {now.day}"
-    msg["From"], msg["To"] = SENDER_EMAIL, RECEIVER_EMAIL
-    msg.attach(MIMEText(build_text(now, weather, tasks, news), "plain"))
-    msg.attach(MIMEText(build_html(now, weather, tasks, news), "html"))  # last part wins
+    msg["Subject"] = f"☀ Daily Briefing — {now.strftime('%A, %B')} {now.day}"
+    msg["From"] = SENDER_EMAIL
+    msg["To"] = RECEIVER_EMAIL
+
+    # Attach both versions (text first, HTML last for preference)
+    msg.attach(MIMEText(text_body, "plain", "utf-8"))
+    msg.attach(MIMEText(html_body, "html", "utf-8"))
 
     try:
         with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
             server.starttls()
             server.login(SENDER_EMAIL, SENDER_PASSWORD)
             server.sendmail(SENDER_EMAIL, RECEIVER_EMAIL, msg.as_string())
-        print("Email sent successfully!")
+        print(f"✓ Email sent successfully at {now.isoformat()}")
+        return True
     except (smtplib.SMTPException, OSError) as e:
-        print(f"Failed to send email: {e}")
+        print(f"✗ Failed to send email: {e}")
+        return False
+
+
+def preview_email() -> str:
+    """Generate email preview for testing (returns HTML)."""
+    now = datetime.datetime.now(JAMAICA)
+    weather = get_weather()
+    tasks = get_tasks()
+    news = get_news()
+    return build_html_email(now, weather, tasks, news)
 
 
 if __name__ == "__main__":
-    send_email()
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "preview":
+        # Generate preview HTML file
+        html = preview_email()
+        with open("briefing_preview.html", "w", encoding="utf-8") as f:
+            f.write(html)
+        print("Preview saved to briefing_preview.html")
+    else:
+        send_email()

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Notes{% endblock %}
+{% block header_title %}Notes{% endblock %}
+{% block page_id %}notes{% endblock %}
+
+{% block content %}
+<div class="view active" id="notes-view">
+  <!-- Page Header -->
+  <header class="page-header">
+    <h1 class="page-header__title">Notes</h1>
+    <p class="page-header__subtitle">Saved as plain text files on the server</p>
+  </header>
+
+  <!-- Create Note Form -->
+  <section class="card" aria-labelledby="create-note-heading">
+    <header class="card__header">
+      <h2 class="card__title" id="create-note-heading">Create Note</h2>
+    </header>
+    <div class="card__body">
+      <form class="form form--stacked" id="note-form" novalidate>
+        <div class="form__group">
+          <label class="form__label" for="note-title">Title</label>
+          <input type="text" 
+                 class="form__input" 
+                 id="note-title" 
+                 name="title" 
+                 placeholder="Note title" 
+                 autocomplete="off"
+                 required
+                 maxlength="120">
+        </div>
+        <div class="form__group">
+          <label class="form__label" for="note-content">Content</label>
+          <textarea class="form__textarea" 
+                    id="note-content" 
+                    name="content" 
+                    placeholder="Write your note…" 
+                    rows="8"
+                    required></textarea>
+        </div>
+        <button type="submit" class="btn btn--primary btn--full">Save Note</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Notes List -->
+  <section aria-labelledby="notes-list-heading">
+    <header class="section-header">
+      <h2 class="section-header__title" id="notes-list-heading">Saved Notes</h2>
+    </header>
+    <ul class="list" id="notes-list" role="list" aria-label="Notes list"></ul>
+  </section>
+</div>
+{% endblock %}

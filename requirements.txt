@@ -1,0 +1,28 @@
+# Homelab Portal - Python Dependencies
+# Core Framework
+flask>=3.0.0
+werkzeug>=3.0.0
+
+# Database
+psycopg2-binary>=2.9.9
+
+# Configuration
+python-dotenv>=1.0.0
+
+# HTTP Requests
+requests>=2.31.0
+
+# Feed Parsing
+feedparser>=6.0.10
+
+# System Monitoring
+psutil>=5.9.0
+
+# Security
+bcrypt>=4.1.0
+
+# Production Server
+gunicorn>=21.0.0
+
+# Type Hints (optional, for development)
+typing-extensions>=4.8.0

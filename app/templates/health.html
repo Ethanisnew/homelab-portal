@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Health{% endblock %}
+{% block header_title %}System Health{% endblock %}
+{% block page_id %}health{% endblock %}
+
+{% block content %}
+<div class="view active" id="health-view">
+  <!-- Page Header -->
+  <header class="page-header">
+    <h1 class="page-header__title">System Health</h1>
+    <p class="page-header__subtitle">Hardware, storage, and services monitoring</p>
+  </header>
+
+  <!-- Hardware Stats -->
+  <section aria-labelledby="hardware-heading">
+    <header class="section-header">
+      <h2 class="section-header__title" id="hardware-heading">Hardware</h2>
+    </header>
+    <div class="stats-grid" role="list" aria-label="Hardware metrics">
+      <article class="stat-card" role="listitem">
+        <header class="stat-card__header">
+          <span class="stat-card__label">Power</span>
+          <span class="stat-card__icon stat-card__icon--cpu" aria-hidden="true">🔋</span>
+        </header>
+        <div class="stat-card__value" id="sys-battery">--</div>
+        <div class="stat-card__meta" id="sys-plugged">Loading…</div>
+      </article>
+
+      <article class="stat-card" role="listitem">
+        <header class="stat-card__header">
+          <span class="stat-card__label">Uptime</span>
+          <span class="stat-card__icon stat-card__icon--ram" aria-hidden="true">⏱️</span>
+        </header>
+        <div class="stat-card__value" id="sys-uptime">-- hrs</div>
+        <div class="stat-card__meta">Since last boot</div>
+      </article>
+
+      <article class="stat-card" role="listitem">
+        <header class="stat-card__header">
+          <span class="stat-card__label">CPU Load</span>
+          <span class="stat-card__icon stat-card__icon--disk" aria-hidden="true">📊</span>
+        </header>
+        <div class="stat-card__value" id="sys-load">--</div>
+        <div class="stat-card__meta">1 / 5 / 15 min average</div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Storage & Network -->
+  <section aria-labelledby="storage-heading">
+    <header class="section-header">
+      <h2 class="section-header__title" id="storage-heading">Storage & Network</h2>
+    </header>
+    <div class="stats-grid" role="list" aria-label="Storage and network metrics">
+      <article class="stat-card" role="listitem">
+        <header class="stat-card__header">
+          <span class="stat-card__label">Storage</span>
+          <span class="stat-card__icon stat-card__icon--disk" aria-hidden="true">💿</span>
+        </header>
+        <div class="stat-card__value" id="disk-used">--</div>
+        <div class="stat-card__progress" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Disk usage">
+          <div class="stat-card__progress-bar stat-card__progress-bar--disk" id="disk-bar" style="width: 0%"></div>
+        </div>
+        <div class="stat-card__meta" id="disk-free">-- GB free</div>
+      </article>
+
+      <article class="stat-card" role="listitem">
+        <header class="stat-card__header">
+          <span class="stat-card__label">Network</span>
+          <span class="stat-card__icon stat-card__icon--network" aria-hidden="true">🌐</span>
+        </header>
+        <div class="stat-card__value" id="net-total">--</div>
+        <div class="stat-card__meta">
+          <span id="net-recv">-- MB ↓</span>
+          <span id="net-sent">-- MB ↑</span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Services -->
+  <section aria-labelledby="services-heading">
+    <header class="section-header">
+      <h2 class="section-header__title" id="services-heading">Services</h2>
+    </header>
+    <ul class="list service-list" id="security-list" role="list" aria-label="Service status"></ul>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Tasks{% endblock %}
+{% block header_title %}Tasks{% endblock %}
+{% block page_id %}tasks{% endblock %}
+
+{% block content %}
+<div class="view active" id="tasks-view">
+  <!-- Page Header -->
+  <header class="page-header">
+    <h1 class="page-header__title">Tasks</h1>
+    <p class="page-header__subtitle">Stay organized, get things done</p>
+  </header>
+
+  <!-- Add Task Form -->
+  <section class="card" aria-labelledby="add-task-heading">
+    <header class="card__header">
+      <h2 class="card__title" id="add-task-heading">Add Task</h2>
+    </header>
+    <div class="card__body">
+      <form class="form" id="add-form" novalidate>
+        <div class="form__group">
+          <label class="form__label" for="new-task">Task</label>
+          <input type="text" 
+                 class="form__input" 
+                 id="new-task" 
+                 name="task" 
+                 placeholder="What needs doing?" 
+                 autocomplete="off"
+                 required
+                 maxlength="500">
+        </div>
+        <div class="form__group">
+          <label class="form__label" for="new-due-date">Due Date (optional)</label>
+          <input type="datetime-local" 
+                 class="form__input" 
+                 id="new-due-date" 
+                 name="due_date">
+        </div>
+        <button type="submit" class="btn btn--primary">Add Task</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Tasks List -->
+  <section aria-labelledby="tasks-list-heading">
+    <header class="section-header">
+      <h2 class="section-header__title" id="tasks-list-heading">All Tasks</h2>
+    </header>
+    <ul class="list" id="todo-list" role="list" aria-label="Task list"></ul>
+  </section>
+</div>
+{% endblock %}

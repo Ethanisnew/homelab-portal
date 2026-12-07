@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Homelab Portal - Sign In">
+  <title>Sign In - Homelab</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="login-page">
+  <main class="login-card" role="main">
+    <header class="login-card__header">
+      <div class="login-card__logo" aria-hidden="true">HL</div>
+      <h1 class="login-card__title">Homelab</h1>
+      <p class="login-card__subtitle">Sign in to access your dashboard</p>
+    </header>
+
+    <form class="login-form" id="login-form" novalidate>
+      <div class="login-form__error" id="error-msg" role="alert" aria-live="polite"></div>
+
+      <div class="login-form__group">
+        <label class="login-form__label" for="username">Username</label>
+        <input type="text" 
+               class="login-form__input" 
+               id="username" 
+               name="username" 
+               placeholder="Enter your username"
+               autocomplete="username"
+               required
+               autofocus>
+      </div>
+
+      <div class="login-form__group">
+        <label class="login-form__label" for="password">Password</label>
+        <input type="password" 
+               class="login-form__input" 
+               id="password" 
+               name="password" 
+               placeholder="Enter your password"
+               autocomplete="current-password"
+               required>
+      </div>
+
+      <button type="submit" class="btn btn--primary btn--full login-form__submit">Sign In</button>
+    </form>
+  </main>
+
+  <script type="module" src="/static/js/login.js"></script>
+</body>
+</html>

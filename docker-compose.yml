@@ -1,0 +1,96 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: homelab-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-homelab_app}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASS}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-homelab_app}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - homelab-network
+    restart: unless-stopped
+
+  # Homelab Portal Application
+  portal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: homelab-portal
+    environment:
+      - FLASK_ENV=production
+      - SECRET_KEY=${SECRET_KEY}
+      - DB_HOST=postgres
+      - DB_NAME=${DB_NAME:-homelab_app}
+      - DB_USER=${DB_USER:-postgres}
+      - DB_PASS=${DB_PASS}
+      - WEATHER_API_KEY=${WEATHER_API_KEY}
+      - CITY=${CITY:-replace-with-city}
+      - BRIEFING_SENDER=${BRIEFING_SENDER}
+      - BRIEFING_APP_PASSWORD=${BRIEFING_APP_PASSWORD}
+      - BRIEFING_RECEIVER=${BRIEFING_RECEIVER}
+      - BRIEFING_CITY=${BRIEFING_CITY:-replace-with-city}
+      - PORTAL_HOST=0.0.0.0
+      - PORTAL_PORT=5000
+      - LOG_LEVEL=INFO
+    volumes:
+      - portal_uploads:/app/uploads
+      - portal_logs:/app/logs
+    ports:
+      - "5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - homelab-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/stats"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Daily Briefing Cron Job
+  briefing:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: homelab-briefing
+    environment:
+      - DB_HOST=postgres
+      - DB_NAME=${DB_NAME:-homelab_app}
+      - DB_USER=${DB_USER:-postgres}
+      - DB_PASS=${DB_PASS}
+      - WEATHER_API_KEY=${WEATHER_API_KEY}
+      - BRIEFING_SENDER=${BRIEFING_SENDER}
+      - BRIEFING_APP_PASSWORD=${BRIEFING_APP_PASSWORD}
+      - BRIEFING_RECEIVER=${BRIEFING_RECEIVER}
+      - BRIEFING_CITY=${BRIEFING_CITY:-replace-with-city}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - homelab-network
+    # Run daily at 6:00 AM Jamaica time (UTC-5)
+    # Using cron schedule: 0 11 * * * (11:00 UTC = 6:00 AM Jamaica)
+    entrypoint: ["sh", "-c", "echo '0 11 * * * python daily_briefing.py' | crontab - && cron -f"]
+
+volumes:
+  postgres_data:
+  portal_uploads:
+  portal_logs:
+
+networks:
+  homelab-network:
+    driver: bridge

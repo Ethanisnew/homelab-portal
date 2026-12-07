@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Homelab Portal - Personal Dashboard">
+  <title>Homelab - {% block title %}Dashboard{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="/static/css/style.css">
+  {% block head %}{% endblock %}
+</head>
+<body class="app-layout" data-page="{{ page_id or 'dashboard' }}">
+  <!-- Sidebar -->
+  <aside class="sidebar" role="navigation" aria-label="Main navigation">
+    <div class="sidebar__brand">
+      <div class="sidebar__logo" aria-hidden="true">HL</div>
+      <div>
+        <span class="sidebar__title">Homelab</span>
+        <span class="sidebar__subtitle">100.112.254.21</span>
+      </div>
+    </div>
+    
+    <nav class="sidebar__nav" aria-label="Pages">
+      <a href="/" class="nav-item {% if request.path == '/' %}active{% endif %}" aria-current="{% if request.path == '/' %}page{% endif %}">
+        <span class="nav-item__icon" aria-hidden="true">🏠</span>
+        <span class="nav-item__label">Dashboard</span>
+      </a>
+      <a href="/tasks" class="nav-item {% if request.path == '/tasks' %}active{% endif %}" aria-current="{% if request.path == '/tasks' %}page{% endif %}">
+        <span class="nav-item__icon" aria-hidden="true">✅</span>
+        <span class="nav-item__label">Tasks</span>
+      </a>
+      <a href="/notes" class="nav-item {% if request.path == '/notes' %}active{% endif %}" aria-current="{% if request.path == '/notes' %}page{% endif %}">
+        <span class="nav-item__icon" aria-hidden="true">📄</span>
+        <span class="nav-item__label">Notes</span>
+      </a>
+      <a href="/news" class="nav-item {% if request.path == '/news' %}active{% endif %}" aria-current="{% if request.path == '/news' %}page{% endif %}">
+        <span class="nav-item__icon" aria-hidden="true">📰</span>
+        <span class="nav-item__label">News</span>
+      </a>
+      <a href="/quotes" class="nav-item {% if request.path == '/quotes' %}active{% endif %}" aria-current="{% if request.path == '/quotes' %}page{% endif %}">
+        <span class="nav-item__icon" aria-hidden="true">💭</span>
+        <span class="nav-item__label">Quotes</span>
+      </a>
+      <a href="/health" class="nav-item {% if request.path == '/health' %}active{% endif %}" aria-current="{% if request.path == '/health' %}page{% endif %}">
+        <span class="nav-item__icon" aria-hidden="true">🖥️</span>
+        <span class="nav-item__label">Health</span>
+      </a>
+      <a href="http://100.112.254.21:8081" target="_blank" rel="noopener" class="nav-item">
+        <span class="nav-item__icon" aria-hidden="true">📁</span>
+        <span class="nav-item__label">Files</span>
+      </a>
+    </nav>
+    
+    <div class="sidebar__footer">
+      <a href="#" class="nav-item nav-item--danger" onclick="window.pageManager?.logout(); return false;">
+        <span class="nav-item__icon" aria-hidden="true">🚪</span>
+        <span class="nav-item__label">Logout</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content" role="main">
+    <!-- Header -->
+    <header class="header" role="banner">
+      <div class="header__left">
+        <h1 class="header__title">{% block header_title %}{% endblock %}</h1>
+      </div>
+      <div class="header__right">
+        <div class="header__user">
+          <div class="header__user-avatar" aria-hidden="true">E</div>
+          <span class="header__user-name">{{ session.username or 'User' }}</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <div class="page-content">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <!-- Toast Container (dynamically created by JS) -->
+
+  <!-- Scripts -->
+  <script type="module" src="/static/js/main.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

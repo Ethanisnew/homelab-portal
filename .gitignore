@@ -1,6 +1,49 @@
+# Python
 venv/
 __pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.mypy_cache/
+
+# Environment
 .env
-cron.log
+.env.local
+.env.*.local
+
+# Logs
 *.log
+cron.log
+logs/
+
+# Uploads
 uploads/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+.docker/
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+
+# Database
+*.sqlite
+*.db
+
+# Testing
+.coverage
+htmlcov/

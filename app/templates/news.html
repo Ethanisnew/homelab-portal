@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}News{% endblock %}
+{% block header_title %}News{% endblock %}
+{% block page_id %}news{% endblock %}
+
+{% block content %}
+<div class="view active" id="news-view">
+  <!-- Page Header -->
+  <header class="page-header">
+    <h1 class="page-header__title">Jamaica News</h1>
+    <p class="page-header__subtitle">Latest headlines from the Jamaica Gleaner</p>
+  </header>
+
+  <!-- News Grid -->
+  <section aria-labelledby="news-heading">
+    <div class="news-grid" id="news-grid" role="feed" aria-label="News articles"></div>
+  </section>
+</div>
+{% endblock %}
