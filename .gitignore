@@ -1,5 +1,6 @@
 # Python
 venv/
+.venv/
 __pycache__/
 *.py[cod]
 *$py.class
@@ -11,16 +12,22 @@ htmlcov/
 
 # Environment
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
 
 # Logs
 *.log
 cron.log
 logs/
+briefing_preview.html
 
 # Uploads
 uploads/
+instance/
 
 # IDE
 .vscode/
@@ -42,7 +49,9 @@ build/
 
 # Database
 *.sqlite
+*.sqlite3
 *.db
+*.db-*
 
 # Testing
 .coverage

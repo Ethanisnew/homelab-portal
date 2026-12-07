@@ -8,7 +8,7 @@ services:
     environment:
       POSTGRES_DB: ${DB_NAME:-homelab_app}
       POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_PASSWORD: ${DB_PASS:?Set DB_PASS in .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
@@ -29,17 +29,17 @@ services:
     container_name: homelab-portal
     environment:
       - FLASK_ENV=production
-      - SECRET_KEY=${SECRET_KEY}
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env}
       - DB_HOST=postgres
       - DB_NAME=${DB_NAME:-homelab_app}
       - DB_USER=${DB_USER:-postgres}
-      - DB_PASS=${DB_PASS}
+      - DB_PASS=${DB_PASS:?Set DB_PASS in .env}
       - WEATHER_API_KEY=${WEATHER_API_KEY}
-      - CITY=${CITY:-replace-with-city}
+      - CITY=${CITY:?Set CITY in .env}
       - BRIEFING_SENDER=${BRIEFING_SENDER}
       - BRIEFING_APP_PASSWORD=${BRIEFING_APP_PASSWORD}
       - BRIEFING_RECEIVER=${BRIEFING_RECEIVER}
-      - BRIEFING_CITY=${BRIEFING_CITY:-replace-with-city}
+      - BRIEFING_CITY=${BRIEFING_CITY:-${CITY:?Set CITY in .env}}
       - PORTAL_HOST=0.0.0.0
       - PORTAL_PORT=5000
       - LOG_LEVEL=INFO
@@ -76,7 +76,7 @@ services:
       - BRIEFING_SENDER=${BRIEFING_SENDER}
       - BRIEFING_APP_PASSWORD=${BRIEFING_APP_PASSWORD}
       - BRIEFING_RECEIVER=${BRIEFING_RECEIVER}
-      - BRIEFING_CITY=${BRIEFING_CITY:-replace-with-city}
+      - BRIEFING_CITY=${BRIEFING_CITY:-${CITY:?Set CITY in .env}}
     depends_on:
       postgres:
         condition: service_healthy

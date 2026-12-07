@@ -98,15 +98,22 @@ All configuration is done via environment variables (see `.env.example`):
 
 | Variable | Description | Required |
 |----------|-------------|----------|
-| `SECRET_KEY` | Flask secret key | Yes |
+| `SECRET_KEY` | Random Flask session signing key | Yes |
 | `DB_HOST` | PostgreSQL host | Yes |
 | `DB_NAME` | Database name | Yes |
 | `DB_USER` | Database user | Yes |
 | `DB_PASS` | Database password | Yes |
 | `WEATHER_API_KEY` | OpenWeatherMap API key | Yes |
+| `CITY` | Location used for weather | Yes |
+| `BRIEFING_CITY` | Location used in the email briefing | Optional; defaults to `CITY` |
 | `BRIEFING_SENDER` | Gmail address for emails | For briefing |
 | `BRIEFING_APP_PASSWORD` | Gmail app password | For briefing |
 | `BRIEFING_RECEIVER` | Recipient email | For briefing |
+| `NEW_USER_USERNAME` | Account name used by the one-time helper in `testing.txt` | For helper |
+| `NEW_USER_PASSWORD` | Password used by the one-time helper in `testing.txt` | For helper |
+
+Generate a random `SECRET_KEY` for each deployment. Do not use the example
+values as production credentials.
 
 ## Daily Briefing
 

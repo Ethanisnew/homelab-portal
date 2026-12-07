@@ -34,7 +34,7 @@ DB_CONFIG = dict(
 )
 
 WEATHER_API_KEY = os.environ["WEATHER_API_KEY"]
-CITY = os.environ.get("BRIEFING_CITY", "replace-with-city")
+CITY = os.environ.get("BRIEFING_CITY", os.environ["CITY"])
 
 # Jamaica timezone (UTC-5, no DST)
 JAMAICA = datetime.timezone(datetime.timedelta(hours=-5))

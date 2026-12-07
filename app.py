@@ -17,13 +17,13 @@ from gleaner import get_headlines
 
 load_dotenv()
 app = Flask(__name__)
-app.secret_key = os.getenv("SECRET_KEY", "***REMOVED***")
+app.secret_key = os.environ["SECRET_KEY"]
 app.config['PERMANENT_SESSION_LIFETIME'] = datetime.timedelta(minutes=30) # Inactivity timeout
 
 DB = dict(host=os.getenv("DB_HOST", "localhost"), database=os.getenv("DB_NAME", "homelab_app"),
           user=os.getenv("DB_USER", "postgres"), password=os.getenv("DB_PASS"))
 WEATHER_API_KEY = os.getenv("WEATHER_API_KEY")
-CITY = os.getenv("CITY", "replace-with-city")
+CITY = os.environ["CITY"]
 
 BASE = os.getcwd()
 UPLOAD_FOLDER = os.path.join(BASE, "uploads")

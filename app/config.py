@@ -14,7 +14,7 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 class Config:
     """Base configuration."""
-    SECRET_KEY = os.getenv("SECRET_KEY", "***REMOVED***")
+    SECRET_KEY = os.environ["SECRET_KEY"]
     PERMANENT_SESSION_LIFETIME = 1800  # 30 minutes
     MAX_CONTENT_LENGTH = 50 * 1024 * 1024  # 50MB
 
@@ -26,13 +26,13 @@ class Config:
 
     # External APIs
     WEATHER_API_KEY = os.getenv("WEATHER_API_KEY")
-    CITY = os.getenv("CITY", "replace-with-city")
+    CITY = os.environ["CITY"]
 
     # Email (for daily briefing)
     BRIEFING_SENDER = os.getenv("BRIEFING_SENDER")
     BRIEFING_APP_PASSWORD = os.getenv("BRIEFING_APP_PASSWORD")
     BRIEFING_RECEIVER = os.getenv("BRIEFING_RECEIVER")
-    BRIEFING_CITY = os.getenv("BRIEFING_CITY", "replace-with-city")
+    BRIEFING_CITY = os.getenv("BRIEFING_CITY", os.environ["CITY"])
 
     # Server
     PORTAL_HOST = os.getenv("PORTAL_HOST", "0.0.0.0")
