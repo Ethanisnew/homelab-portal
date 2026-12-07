@@ -14,7 +14,10 @@ cur = conn.cursor()
 cur.execute('DELETE FROM portal_users WHERE username = %s;', ('${NEW_USER_USERNAME}',))
 
 # Generate new hash and insert
-new_hash = generate_password_hash(os.getenv('NEW_USER_PASSWORD')) # <--- CHANGE THIS
+new_password = os.getenv("NEW_USER_PASSWORD")
+if not new_password:
+    raise ValueError("Set NEW_USER_PASSWORD in .env before running this helper.")
+new_hash = generate_password_hash(new_password)
 cur.execute('INSERT INTO portal_users (username, password_hash) VALUES (%s, %s);', ('${NEW_USER_USERNAME}', new_hash))
 
 conn.commit()
