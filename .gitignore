@@ -1,6 +1,36 @@
+# Python
 venv/
+.venv/
 __pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local configuration and credentials
 .env
-cron.log
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Runtime data
 *.log
+logs/
 uploads/
+instance/
+briefing_preview.html
+
+# Local databases
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

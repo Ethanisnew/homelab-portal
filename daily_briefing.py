@@ -19,7 +19,7 @@ RECEIVER_EMAIL = os.environ["BRIEFING_RECEIVER"]
 DB = dict(host=os.environ.get("DB_HOST", "localhost"), database=os.environ.get("DB_NAME", "homelab_app"),
           user=os.environ.get("DB_USER", "postgres"), password=os.environ["DB_PASS"], connect_timeout=5)
 WEATHER_API_KEY = os.environ["WEATHER_API_KEY"]
-CITY = os.environ.get("BRIEFING_CITY", "replace-with-city")
+CITY = os.environ.get("BRIEFING_CITY", os.environ["CITY"])
 
 JAMAICA = datetime.timezone(datetime.timedelta(hours=-5))  # no DST
 BG, LINE, TEXT, DIM = "#0d1a1b", "#264348", "#e9e4d4", "#8da29d"

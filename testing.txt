@@ -1,4 +1,4 @@
-source ~/homelab-portal/venv/bin/activate
+# Run from the repository root with its virtual environment activated.
 python3 -c "
 from werkzeug.security import generate_password_hash
 import psycopg2
@@ -10,15 +10,17 @@ load_dotenv()
 conn = psycopg2.connect(host=os.getenv('DB_HOST'), database=os.getenv('DB_NAME'), user=os.getenv('DB_USER'), password=os.getenv('DB_PASS'))
 cur = conn.cursor()
 
+new_username = os.getenv('NEW_USER_USERNAME')
+new_password = os.getenv('NEW_USER_PASSWORD')
+if not new_username or not new_password:
+    raise ValueError('Set NEW_USER_USERNAME and NEW_USER_PASSWORD in .env before running this helper.')
+
 # Delete old user if exists
-cur.execute('DELETE FROM portal_users WHERE username = %s;', ('${NEW_USER_USERNAME}',))
+cur.execute('DELETE FROM portal_users WHERE username = %s;', (new_username,))
 
 # Generate new hash and insert
-new_password = os.getenv("NEW_USER_PASSWORD")
-if not new_password:
-    raise ValueError("Set NEW_USER_PASSWORD in .env before running this helper.")
 new_hash = generate_password_hash(new_password)
-cur.execute('INSERT INTO portal_users (username, password_hash) VALUES (%s, %s);', ('${NEW_USER_USERNAME}', new_hash))
+cur.execute('INSERT INTO portal_users (username, password_hash) VALUES (%s, %s);', (new_username, new_hash))
 
 conn.commit()
 cur.close()
